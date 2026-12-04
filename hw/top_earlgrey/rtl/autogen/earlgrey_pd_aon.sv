@@ -34,7 +34,6 @@ module earlgrey_pd_aon #(
   parameter bit SecSramCtrlRetZeroInit = 0
 ) (
   // Inter-module Signal External type
-  output ast_pkg::ast_obs_ctrl_t       ast_obs_ctrl_o,
   input  prim_mubi_pkg::mubi4_t       ast_init_done_i,
   output prim_esc_pkg::esc_rx_t       alert_handler_esc_rx_o,
   input  prim_esc_pkg::esc_tx_t       alert_handler_esc_tx_i,
@@ -526,12 +525,12 @@ module earlgrey_pd_aon #(
     .tl_o(adc_ctrl_tl_rsp_o)
   );
 
-  pinmux #(
+  pinmux_part_primary #(
     .AlertAsyncOn(alert_handler_reg_pkg::AsyncOn[31]),
     .AlertSkewCycles(top_pkg::AlertSkewCycles),
     .SecVolatileRawUnlockEn(SecPinmuxVolatileRawUnlockEn),
     .TargetCfg(PinmuxTargetCfg)
-  ) u_pinmux (
+  ) u_pinmux_part_primary (
     // Clock and reset connections
     .clk_i(clkmgr_clocks_secondary.clk_io_div4_powerup),
     .clk_aon_i(clkmgr_clocks_secondary.clk_aon_powerup),
@@ -582,18 +581,18 @@ module earlgrey_pd_aon #(
     .tl_i(pinmux_tl_req_i),
     .tl_o(pinmux_tl_rsp_o),
 
-    .periph_to_mio_i   (mio_d2p   ),
+    .periph_to_mio_i   (mio_d2p),
     .periph_to_mio_oe_i(mio_en_d2p),
-    .mio_to_periph_o   (mio_p2d   ),
+    .mio_to_periph_o   (mio_p2d),
 
     .mio_attr_o,
     .mio_out_o,
     .mio_oe_o,
     .mio_in_i,
 
-    .periph_to_dio_i   (dio_d2p   ),
+    .periph_to_dio_i   (dio_d2p),
     .periph_to_dio_oe_i(dio_en_d2p),
-    .dio_to_periph_o   (dio_p2d   ),
+    .dio_to_periph_o   (dio_p2d),
 
     .dio_attr_o,
     .dio_out_o,
@@ -674,7 +673,7 @@ module earlgrey_pd_aon #(
     .dft_strap_test_i(pinmux_dft_strap_test),
     .lc_dft_en_i(lc_ctrl_lc_dft_en_i),
     .obs_i(ast_obs_i),
-    .obs_ctrl_o(ast_obs_ctrl_o),
+    .obs_ctrl_o(),
     .flash_bist_en_o(),
     .dft_scan_md_o(scanmode_o),
     .scan_shift_en_o(scan_en_o),

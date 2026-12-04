@@ -66,7 +66,7 @@ interface chip_if;
 `define LC_CTRL_HIER        `PD_MAIN_HIER.u_lc_ctrl
 `define OTP_CTRL_HIER       `PD_MAIN_HIER.u_otp_ctrl
 `define OTBN_HIER           `PD_MAIN_HIER.u_otbn
-`define PINMUX_HIER         `PD_AON_HIER.u_pinmux
+`define PINMUX_HIER         `PD_AON_HIER.u_pinmux_part_primary
 `define PWRMGR_HIER         `PD_AON_HIER.u_pwrmgr
 `define ROM_CTRL_HIER       `PD_MAIN_HIER.u_rom_ctrl
 // The CSRs are in the primary partition of the rstmgr. Its secondary partition outputs the resets
@@ -1323,6 +1323,7 @@ assign spi_host_1_state = {tb.dut.top_earlgrey.earlgrey_pd_main.u_spi_host1.u_sp
 `undef ALERT_HANDLER_HIER
 `undef AON_TIMER_HIER
 `undef CLKMGR_HIER
+`undef CLKMGR_SECONDARY_HIER
 `undef CPU_HIER
 `undef CPU_CORE_HIER
 `undef CPU_TL_ADAPT_D_HIER

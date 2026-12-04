@@ -9,7 +9,7 @@ module tb;
 
   logic clk, rst_n;
   logic init_done;
-  wire rram_test_analog;
+  wire rram_analog;
 
   tlul_pkg::tl_h2d_t prim_tl_h2d;
   tlul_pkg::tl_d2h_t prim_tl_d2h;
@@ -25,8 +25,8 @@ module tb;
   int num_words;
   int errors = 0;
 
-  // Test/observability ports not exercised by the shared data-path tests below: JTAG, scan, BIST
-  // lifecycle gating, and AST observability.
+  // Test ports not exercised by the shared data-path tests below: JTAG, scan, BIST and lifecycle
+  // gating.
   // The JTAG inputs (cio_tck/tdi/tms) are driven by the vendor tests include.
   // They are packed into the dut's jtag struct below, with trst_n tied to the tb reset.
   logic cio_tck, cio_tdi, cio_tms, cio_tdo, cio_tdo_en;
@@ -38,14 +38,13 @@ module tb;
   lc_ctrl_pkg::lc_tx_t lc_nvm_debug_en;
   prim_mubi_pkg::mubi4_t scanmode;
   logic scan_en, scan_rst_n;
-  ast_pkg::ast_obs_ctrl_t obs_ctrl;
-  logic [7:0] rram_obs;
+  logic rram_analog_pd_en;
 
-  // rram_test_analog defaults to a weak pull-down, idle unless a vendor-specific test drives it
+  // rram_analog defaults to a weak pull-down, idle unless a vendor-specific test drives it
   // from run_vendor_tests().
-  logic rram_test_analog_drv, rram_test_analog_drv_en;
-  assign (pull1, pull0) rram_test_analog = 1'b0;
-  assign rram_test_analog = rram_test_analog_drv_en ? rram_test_analog_drv : 1'bz;
+  logic rram_analog_drv, rram_analog_drv_en;
+  assign (pull1, pull0) rram_analog = 1'b0;
+  assign rram_analog = rram_analog_drv_en ? rram_analog_drv : 1'bz;
 
   initial begin
     clk = '0;
@@ -177,13 +176,12 @@ module tb;
   `include "rram_macro_vendor_tests.svh"
 
   initial begin
-    rram_test_analog_drv    = 1'b0;
-    rram_test_analog_drv_en = 1'b0;
+    rram_analog_drv         = 1'b0;
+    rram_analog_drv_en      = 1'b0;
     lc_nvm_debug_en         = lc_ctrl_pkg::Off;
     scanmode                = MuBi4False;
     scan_en                 = 1'b0;
     scan_rst_n              = 1'b0;
-    obs_ctrl                = '0;
 
     prim_tl_h2d.a_valid   = 1'b0;
     prim_tl_h2d.a_opcode  = tlul_pkg::PutFullData;
@@ -242,13 +240,18 @@ module tb;
     .scanmode_i         (scanmode),
     .scan_en_i          (scan_en),
     .scan_rst_ni        (scan_rst_n),
-    .rram_test_analog_io(rram_test_analog),
+    .rram_analog_io     (rram_analog),
+    .rram_analog_pd_en_o(rram_analog_pd_en),
     .prim_tl_i          (prim_tl_h2d),
-    .prim_tl_o          (prim_tl_d2h),
-    .obs_ctrl_i         (obs_ctrl),
-    .rram_obs_o         (rram_obs)
+    .prim_tl_o          (prim_tl_d2h)
   );
 
   assign init_done = rram_macro_rsp.init_done;
+
+  // The RRAM_ANALOG pull-down is enabled unless the synchronized lc_nvm_debug_en is On.
+  // The synchronizer has two stages, so the output is checked once the input is stable.
+  RramAnalogPdEn_A: assert property (@(posedge clk) disable iff (!rst_n)
+      $stable(lc_nvm_debug_en)[*3] |->
+      rram_analog_pd_en == (lc_nvm_debug_en != lc_ctrl_pkg::On));
 
 endmodule

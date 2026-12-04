@@ -363,7 +363,8 @@ module tb;
 `endif
     .active(u_tb_dpi_if.enable_uartdpi),
     .tx_o(uartdpi_tx),
-    .rx_i(uartdpi_rx)
+    .rx_i(uartdpi_rx),
+    .rx_en_i(1'b1)
   );
 
   assign dut.IOC3 = u_tb_dpi_if.enable_uartdpi ? uartdpi_tx : 1'bz;
@@ -832,7 +833,7 @@ module tb;
           $assertoff(0, dut.top_earlgrey.earlgrey_pd_main.u_i2c0);
           $assertoff(0, dut.top_earlgrey.earlgrey_pd_main.u_i2c1);
           $assertoff(0, dut.top_earlgrey.earlgrey_pd_main.u_i2c2);
-          $assertoff(0, dut.top_earlgrey.earlgrey_pd_aon.u_pinmux);
+          $assertoff(0, dut.top_earlgrey.earlgrey_pd_aon.u_pinmux_part_primary);
           $assertoff(0, dut.top_earlgrey.earlgrey_pd_main.u_spi_device);
           $assertoff(0, dut.top_earlgrey.earlgrey_pd_main.u_spi_host0);
           $assertoff(0, dut.top_earlgrey.earlgrey_pd_main.u_spi_host1);
@@ -849,7 +850,7 @@ module tb;
           $asserton(0, dut.top_earlgrey.earlgrey_pd_main.u_i2c0);
           $asserton(0, dut.top_earlgrey.earlgrey_pd_main.u_i2c1);
           $asserton(0, dut.top_earlgrey.earlgrey_pd_main.u_i2c2);
-          $asserton(0, dut.top_earlgrey.earlgrey_pd_aon.u_pinmux);
+          $asserton(0, dut.top_earlgrey.earlgrey_pd_aon.u_pinmux_part_primary);
           $asserton(0, dut.top_earlgrey.earlgrey_pd_main.u_spi_device);
           $asserton(0, dut.top_earlgrey.earlgrey_pd_main.u_spi_host0);
           $asserton(0, dut.top_earlgrey.earlgrey_pd_main.u_spi_host1);

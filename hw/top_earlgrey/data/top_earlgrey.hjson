@@ -732,23 +732,35 @@
     { name: "pinmux",
       type: "pinmux",
       template_type: "pinmux",
-      clock_srcs: {clk_i: "io_div4", clk_aon_i: "aon"},
-      clock_group: "powerup",
+      clock_srcs: {
+        primary: {clk_i: "io_div4", clk_aon_i: "aon"},
+        secondary: {clk_i: "io_div4"},
+      },
+      clock_group: {primary: "powerup", secondary: "powerup"},
       reset_connections: {
-        rst_ni: {
-          name: "lc_io_div4",
-          domain: "Aon",
+        primary: {
+          rst_ni: {
+            name: "lc_io_div4",
+            domain: "Aon",
+          },
+          rst_aon_ni: {
+            name: "lc_aon",
+            domain: "Aon"
+          },
+          rst_sys_ni: {
+            name: "sys_io_div4",
+            domain: "Aon",
+          },
         },
-        rst_aon_ni: {
-          name: "lc_aon",
-          domain: "Aon"
-        },
-        rst_sys_ni: {
-          name: "sys_io_div4",
-          domain: "Aon",
+        secondary: {
+          rst_ni: {
+            name: "lc_io_div4",
+            domain: "Main",
+          },
         },
       },
       domain: "Aon",
+      domain_secondary: "Main",
       base_addr: {
         hart: "0x40460000",
       },
@@ -1288,7 +1300,6 @@
   inter_module: {
     'connect': {
       // AST connections
-      'ast.obs_ctrl'            : ['rram_macro.obs_ctrl'],
       'ast.adc'                 : ['adc_ctrl.adc'],
       // Requires a manual connection of sense signals as clks/rsts are also defined as external.
       'ast.sns_clks.primary'    : ['clkmgr.clocks'],
@@ -1606,7 +1617,8 @@
         'pinmux.dft_hold_tap_sel'            : 'dft_hold_tap_sel',
         'pinmux.usb_dppullup_en'             : 'usb_dp_pullup_en',
         'pinmux.usb_dnpullup_en'             : 'usb_dn_pullup_en',
-        'rram_macro.rram_test_analog'        : 'rram_test_analog',
+        'rram_macro.rram_analog'             : 'rram_analog',
+        'rram_macro.rram_analog_pd_en'       : 'rram_analog_pd_en',
         'sensor_ctrl.manual_pad_attr'        : 'sensor_ctrl_manual_pad_attr',
         'usbdev.usb_rx_d'                    : '',
         'usbdev.usb_tx_d'                    : '',
@@ -2014,7 +2026,7 @@
       // Chip level changes
       chiplevel: {
         port_overrides: {
-          'rram_macro.rram_test_analog'     : { signal: 'RRAM_ANALOG'     },
+          'rram_macro.rram_analog'          : { signal: 'RRAM_ANALOG'     },
           'usbdev.usb_rx_d'                 : { signal: 'usb_rx_d'        },
           'usbdev.usb_rx_enable'            : { signal: 'usb_rx_enable'   },
           'usbdev.usb_tx_d'                 : { unused: true              },
@@ -2100,7 +2112,8 @@
           // These are inout pads on the ASIC; the verilator target has no pads,
           // so leave them open (empty connection) rather than tying them off
           // ('0 on a multi-bit inout is rejected by Verilator).
-          'rram_macro.rram_test_analog'     : { unused: true, tie_value: "" },
+          'rram_macro.rram_analog'          : { unused: true, tie_value: "" },
+          'rram_macro.rram_analog_pd_en'    : { unused: true                },
           'sensor_ctrl.manual_pad_attr'     : { unused: true                },
           'usbdev.usb_rx_d'                 : { signal: 'usb_rx_d'          },
           'usbdev.usb_rx_enable'            : { signal: 'usb_rx_enable'     },
@@ -2160,7 +2173,8 @@
           'usbdev.usb_rx_d'                 : { signal: 'usb_rx_d'      },
           'usbdev.usb_rx_enable'            : { signal: 'usb_rx_enable' },
           'sensor_ctrl.manual_pad_attr'     : { unused: true },
-          'rram_macro.rram_test_analog'     : { unused: true },
+          'rram_macro.rram_analog'          : { unused: true, tie_value: "'0" },
+          'rram_macro.rram_analog_pd_en'    : { unused: true },
           'ast.por_n'                       : { signal: 'rst_n' },
           'ast.pora_n'                      : { signal: 'rst_n' },
           'ast.scan_shift_en'               : { unused: true },
