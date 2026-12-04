@@ -6,6 +6,14 @@ load("//rules:otbn.bzl", "otbn_binary")
 
 package(default_visibility = ["//visibility:public"])
 
+
+otbn_binary(
+    name = "hello_wallet",
+    srcs = [
+        "hello_wallet.s",
+    ],
+)
+
 otbn_binary(
     name = "barrett384",
     srcs = [
