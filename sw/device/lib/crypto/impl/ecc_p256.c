@@ -617,7 +617,7 @@ otcrypto_status_t otcrypto_ecdsa_p256_keygen_async_finalize(
     otcrypto_blinded_key_t *private_key, otcrypto_unblinded_key_t *public_key) {
   OTCRYPTO_SET_CMVP_INDICATOR(
       OTCRYPTO_FUNCTION_ECDSA_P256_KEYGEN_ASYNC_FINALIZE);
-  OTCRYPTO_LOCKED_STATE_CHECK();
+  OTCRYPTO_HEALTH_CHECK(kTestP256BasePointMulBit);
   hardened_bool_t should_wipe __attribute__((cleanup(sideload_wipe_guard))) =
       kHardenedBoolTrue;
 #ifndef OTCRYPTO_DISABLE_NULL_CHECKS
@@ -793,7 +793,7 @@ otcrypto_status_t otcrypto_ecdsa_p256_sign_async_start(
 otcrypto_status_t otcrypto_ecdsa_p256_sign_async_finalize(
     otcrypto_word32_buf_t *signature) {
   OTCRYPTO_SET_CMVP_INDICATOR(OTCRYPTO_FUNCTION_ECDSA_P256_SIGN_ASYNC_FINALIZE);
-  OTCRYPTO_LOCKED_STATE_CHECK();
+  OTCRYPTO_HEALTH_CHECK(kTestP256SignBit);
   hardened_bool_t should_wipe __attribute__((cleanup(sideload_wipe_guard))) =
       kHardenedBoolTrue;
 #ifndef OTCRYPTO_DISABLE_NULL_CHECKS
@@ -946,7 +946,7 @@ otcrypto_status_t otcrypto_ecdsa_p256_verify_async_finalize(
     hardened_bool_t *verification_result) {
   OTCRYPTO_SET_CMVP_INDICATOR(
       OTCRYPTO_FUNCTION_ECDSA_P256_VERIFY_ASYNC_FINALIZE);
-  OTCRYPTO_LOCKED_STATE_CHECK();
+  OTCRYPTO_HEALTH_CHECK(kTestP256VerifyBit);
 #ifndef OTCRYPTO_DISABLE_NULL_CHECKS
   if (verification_result == NULL) {
     return OTCRYPTO_BAD_ARGS;
@@ -1033,7 +1033,7 @@ otcrypto_status_t otcrypto_ecdh_p256_keygen_async_finalize(
     otcrypto_blinded_key_t *private_key, otcrypto_unblinded_key_t *public_key) {
   OTCRYPTO_SET_CMVP_INDICATOR(
       OTCRYPTO_FUNCTION_ECDH_P256_KEYGEN_ASYNC_FINALIZE);
-  OTCRYPTO_LOCKED_STATE_CHECK();
+  OTCRYPTO_HEALTH_CHECK(kTestP256BasePointMulBit);
   hardened_bool_t should_wipe __attribute__((cleanup(sideload_wipe_guard))) =
       kHardenedBoolTrue;
 #ifndef OTCRYPTO_DISABLE_NULL_CHECKS
@@ -1135,7 +1135,8 @@ otcrypto_status_t otcrypto_ecdh_p256_async_start(
 otcrypto_status_t otcrypto_ecdh_p256_async_finalize(
     otcrypto_blinded_key_t *shared_secret) {
   OTCRYPTO_SET_CMVP_INDICATOR(OTCRYPTO_FUNCTION_ECDH_P256_ASYNC_FINALIZE);
-  OTCRYPTO_LOCKED_STATE_CHECK();
+  OTCRYPTO_HEALTH_CHECK(kTestP256PointOnCurveBit);
+  OTCRYPTO_HEALTH_CHECK(kTestP256EcdhBit);
   hardened_bool_t should_wipe __attribute__((cleanup(sideload_wipe_guard))) =
       kHardenedBoolTrue;
 #ifndef OTCRYPTO_DISABLE_NULL_CHECKS
@@ -1178,8 +1179,12 @@ otcrypto_status_t otcrypto_ecdh_p256_async_finalize(
   hardened_memshred(ss.x_share1, ARRAYSIZE(ss.x_share1));
   hardened_memshred(ss.y_share0, ARRAYSIZE(ss.y_share0));
   hardened_memshred(ss.y_share1, ARRAYSIZE(ss.y_share1));
-  HARDENED_TRY_WIPE_DMEM(p256_ecdh_finalize(&ss));
+  hardened_bool_t is_sideloaded = kHardenedBoolTrue;
+  HARDENED_TRY_WIPE_DMEM(p256_ecdh_finalize(&ss, &is_sideloaded));
   should_wipe = kHardenedBoolFalse;
+  if (launder32(is_sideloaded) != kHardenedBoolFalse) {
+    OTCRYPTO_CMVP_OVERRIDE_NOT_APPROVED();
+  }
   HARDENED_CHECK_EQ(p256_ecdh_shared_key_checksum_check(&ss),
                     kHardenedBoolTrue);
 

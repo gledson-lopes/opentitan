@@ -21,13 +21,18 @@
 
             **Checks**:
             - After lc_ctrl initialization finishes, check lc_ctrl broadcast outputs, check
-              the value of lc_state and lc_transition_cnt CSRs, and check device_id and id_state
-              CSRs.
+              the value of lc_state and lc_transition_cnt CSRs, and check the device_id,
+              manuf_state and lc_id_state CSRs.
             - After lc_ctrl state transition request, check status to ensure the transition is
               valid and successful.
             - Check token matching for both conditional and unconditional requests.
-            - Once the transition is successful, check lc_ctrl broadcast outputs are all turned
-              off.
+            - Once the transition is successful, lc_raw_test_rma_o, lc_rma_state_o and all lc_*_en_o
+              outputs except lc_check_byp_en_o are Off.
+            - These outputs turn On under the following conditions, and then stay On until reset:
+              - lc_check_byp_en_o: a transition starts.
+              - lc_clk_byp_req_o: `transition_ctrl.ext_clock_en` is set and the LC state is RAW,
+                TEST_LOCKED*, TEST_UNLOCKED* or RMA.
+              - lc_nvm_rma_req_o: the transition target is RMA and the token matches.
             '''
       stage: V1
       tests: ["lc_ctrl_smoke"]
@@ -125,10 +130,17 @@
     {
       name: security_escalation
       desc: '''
-            This test checks two security escalation responses:
-            - wipe secrets: permanently asserts lc_escalate_en signal
-            - scrap state: lc_ctrl moves to escalation state, check the state will be cleared up
-               upon next power cycle
+            This test checks the security escalation response.
+
+            **Stimulus**:
+            - Assert one or both escalation inputs while the FSM is in any state other than
+              ESCALATE or INVALID.
+
+            **Checks**:
+            - Check that lc_escalate_en and the other broadcast outputs match the ESCALATE state.
+            - Check that LC_STATE reads ESCALATE until the next reset.
+            - Check that after reset LC_STATE is read from OTP again, as ESCALATE is not programmed
+              into OTP.
             '''
       stage: V2
       tests: ["lc_ctrl_security_escalation",
@@ -153,7 +165,7 @@
               "lc_ctrl_jtag_state_post_trans",
               "lc_ctrl_jtag_errors",
               "lc_ctrl_jtag_prog_failure",
-              "lc_ctrl_jtag_errors",
+              "lc_ctrl_jtag_state_failure",
               "lc_ctrl_jtag_regwen_during_op",
               "lc_ctrl_jtag_csr_hw_reset",
               "lc_ctrl_jtag_csr_rw",
@@ -226,9 +238,11 @@
             - Perform a successful volatile RAW unlock.
             - Reset lc_ctrl from a terminal state and re-initialize into a state where
               lc_hw_debug_en_o is On.
+            - Escalate lc_ctrl before the LC state has been read from OTP.
 
             **Checks**:
-            - Both outputs are Off in reset and until the LC state has been read from OTP.
+            - Both outputs are Off in reset and until the LC state has been read from OTP,
+              unless lc_ctrl escalates first.
             - lc_hw_debug_clr_o is Off in valid non-SCRAP states, including during transitions
               and after a successful volatile RAW unlock.
             - In POST_TRANSITION, SCRAP, ESCALATE and INVALID, lc_hw_debug_clr_o is On and
@@ -257,9 +271,9 @@
               into a terminal state.
 
             **Checks**:
-            - lc_init_done_o is Off until lc_ctrl initializes with otp_lc_data_i.valid high.
-            - lc_init_done_o stays Off until reset if lc_ctrl escalates or hits an error before
-              that.
+            - lc_init_done_o is Off until lc_ctrl initializes with otp_lc_data_i.valid high,
+              escalates, or hits an error.
+            - lc_init_done_o turns On if lc_ctrl escalates or hits an error before initializing.
             - lc_init_done_o turns On together with the other broadcast outputs, for any LC state.
             - Once On, lc_init_done_o stays On until the next reset, even if the LC state becomes
               invalid.
