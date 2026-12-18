@@ -3138,8 +3138,8 @@
           name: por_n
           desc:
             '''
-            Root power on reset signals from ast.
-            There is one root reset signal for each core power domain.
+            Secondary partition: from the AST, the POR of each power domain, indexed by DomainAonSel
+            and DomainMainSel.
             '''
           struct: logic
           type: uni
@@ -3158,8 +3158,9 @@
           name: pwr
           desc:
             '''
-            Reset request signals from power manager.
-            Power manager can request for specific domains of the lc/sys reset tree to assert.
+            Secondary partition: from the power manager, the requests of the life cycle and system
+            resets of each power domain, their cause and the hardware reset requests, and to it, the
+            state of the life cycle and system roots of each power domain.
             '''
           struct: pwr_rst
           type: req_rsp
@@ -3175,7 +3176,7 @@
         }
         {
           name: resets
-          desc: Leaf resets fed to the system.
+          desc: Primary partition: the Main variants of the resets that it outputs.
           struct: rstmgr_out_primary
           package: rstmgr_pkg
           type: uni
@@ -3190,7 +3191,11 @@
         }
         {
           name: resets_secondary
-          desc: Leaf resets fed to the system.
+          desc:
+            '''
+            Secondary partition: the Aon variants of the resets, and the Main variants that it outputs
+            for modules in Aon.
+            '''
           struct: rstmgr_out_secondary
           package: rstmgr_pkg
           type: uni
@@ -3206,7 +3211,7 @@
         }
         {
           name: rst_en
-          desc: Low-power-group outputs used by alert handler.
+          desc: Primary partition: the reset asserted indications of the resets of both partitions.
           struct: rstmgr_rst_en_primary
           package: rstmgr_pkg
           type: uni
@@ -3221,7 +3226,11 @@
         }
         {
           name: alert_dump
-          desc: Alert handler crash dump information.
+          desc:
+            '''
+            Primary partition: from the alert handler, its crash dump information, which the primary
+            partition stores.
+            '''
           struct: alert_crashdump
           package: alert_handler_pkg
           type: uni
@@ -3237,7 +3246,11 @@
         }
         {
           name: cpu_dump
-          desc: Main processing element crash dump information.
+          desc:
+            '''
+            Primary partition: from the main processing element, its crash dump information, which the
+            primary partition stores.
+            '''
           struct: cpu_crash_dump
           package: rv_core_ibex_pkg
           type: uni
@@ -3253,7 +3266,7 @@
         }
         {
           name: sw_rst_req
-          desc: Software requested system reset to pwrmgr.
+          desc: Secondary partition: to the power manager, the software reset request of RESET_REQ.
           struct: mubi4
           package: prim_mubi_pkg
           type: uni
@@ -3269,7 +3282,12 @@
         }
         {
           name: intraip_s2p
-          desc: Secondary-to-primary partition communication
+          desc:
+            '''
+            Secondary partition: to the primary partition, the roots, the registers kept in Aon, the
+            dump captures, the record of ERR_CODE, the reset asserted indications of the secondary
+            partition, and the scan signals.
+            '''
           struct: intraip_s2p
           package: rstmgr_pkg
           type: uni
@@ -3285,7 +3303,11 @@
         }
         {
           name: intraip_s2p
-          desc: Secondary-to-primary partition communication
+          desc:
+            '''
+            Primary partition: receives `intraip_s2p` from the secondary partition. See the `req` end of
+            `intraip_s2p` for its content.
+            '''
           struct: intraip_s2p
           package: rstmgr_pkg
           type: uni
@@ -3299,7 +3321,12 @@
         }
         {
           name: intraip_p2s
-          desc: Primary-to-secondary partition communication
+          desc:
+            '''
+            Primary partition: to the secondary partition, the clocks, the software writes to the
+            registers kept in Aon, the errors of the primary partition, and the resets that cross to
+            Aon.
+            '''
           struct: intraip_p2s
           package: rstmgr_pkg
           type: uni
@@ -3314,7 +3341,11 @@
         }
         {
           name: intraip_p2s
-          desc: Primary-to-secondary partition communication
+          desc:
+            '''
+            Secondary partition: receives `intraip_p2s` from the primary partition. See the `req` end of
+            `intraip_p2s` for its content.
+            '''
           struct: intraip_p2s
           package: rstmgr_pkg
           type: uni
@@ -3452,7 +3483,11 @@
       [
         {
           name: clocks
-          desc: Clocks hosted in the primary partition.
+          desc:
+            '''
+            Primary partition: the clocks that it outputs. See [Signals Between the
+            Partitions](#signals-between-the-partitions) for the fields.
+            '''
           struct: clkmgr_out_primary
           package: clkmgr_pkg
           type: uni
@@ -3467,7 +3502,11 @@
         }
         {
           name: clocks_secondary
-          desc: Clocks hosted in the secondary partition.
+          desc:
+            '''
+            Secondary partition: the clocks that it outputs. See [Signals Between the
+            Partitions](#signals-between-the-partitions) for the fields.
+            '''
           struct: clkmgr_out_secondary
           package: clkmgr_pkg
           type: uni
@@ -3483,7 +3522,11 @@
         }
         {
           name: cg_en
-          desc: Clock gating indications for all the clocks (output by the primary partition).
+          desc:
+            '''
+            Primary partition: the clock gating indication of every clock, named after the clock
+            without `clk_`. True means the clock is gated.
+            '''
           struct: clkmgr_cg_en_primary
           package: clkmgr_pkg
           type: uni
@@ -3500,8 +3543,10 @@
           name: main_pd_aon_clk_en
           desc:
             '''
-            The clkmgr uses this signal to gate clk_aon to the Main power domain during a
-            power-down. The gate prevents glitches on the clock. See the pwrmgr interface
+            Secondary partition: from the power manager. Gates the copy of the clock from the always-on
+            source for the primary partition. The power manager closes the gate before the Main power
+            domain is clamped. It opens the gate once the domain's power is good, before the clamp
+            releases. The clock therefore does not glitch at the clamp. See the pwrmgr interface
             definition for more details of main_pd_aon_clk_en_o.
             '''
           struct: logic
@@ -3518,7 +3563,11 @@
         }
         {
           name: intraip_s2p
-          desc: Secondary-to-primary partition communication.
+          desc:
+            '''
+            Secondary partition: the signals that it sends to the primary partition. See [Signals
+            Between the Partitions](#signals-between-the-partitions) for the fields.
+            '''
           struct: intraip_s2p
           package: clkmgr_pkg
           type: uni
@@ -3534,7 +3583,11 @@
         }
         {
           name: intraip_s2p
-          desc: Secondary-to-primary partition communication.
+          desc:
+            '''
+            Primary partition: the signals that it receives from the secondary partition. See [Signals
+            Between the Partitions](#signals-between-the-partitions) for the fields.
+            '''
           struct: intraip_s2p
           package: clkmgr_pkg
           type: uni
@@ -3548,7 +3601,11 @@
         }
         {
           name: intraip_p2s
-          desc: Primary-to-secondary partition communication.
+          desc:
+            '''
+            Primary partition: the signals that it sends to the secondary partition. See [Signals
+            Between the Partitions](#signals-between-the-partitions) for the fields.
+            '''
           struct: intraip_p2s
           package: clkmgr_pkg
           type: uni
@@ -3563,7 +3620,11 @@
         }
         {
           name: intraip_p2s
-          desc: Primary-to-secondary partition communication.
+          desc:
+            '''
+            Secondary partition: the signals that it receives from the primary partition. See [Signals
+            Between the Partitions](#signals-between-the-partitions) for the fields.
+            '''
           struct: intraip_p2s
           package: clkmgr_pkg
           type: uni
@@ -3578,6 +3639,11 @@
         }
         {
           name: jitter_en
+          desc:
+            '''
+            Primary partition: to the AST. Enables clock jitter, from
+            [`JITTER_ENABLE`](registers.md#jitter_enable).
+            '''
           struct: mubi4
           package: prim_mubi_pkg
           type: uni
@@ -3592,6 +3658,11 @@
         }
         {
           name: pwr
+          desc:
+            '''
+            Secondary partition: from the power manager, the clock enable request of each source clock
+            that is not always-on, and to it, the status of each of their root gates.
+            '''
           struct: pwr_clk
           type: req_rsp
           act: rsp
@@ -3606,6 +3677,11 @@
         }
         {
           name: idle
+          desc:
+            '''
+            Primary partition: from the units with hinted clocks, one per unit, in the order of
+            `clkmgr_pkg::hint_names_e`. True means the unit is idle, so its clock can be gated.
+            '''
           struct: mubi4
           package: prim_mubi_pkg
           type: uni
@@ -25371,8 +25447,8 @@
         name: por_n
         desc:
           '''
-          Root power on reset signals from ast.
-          There is one root reset signal for each core power domain.
+          Secondary partition: from the AST, the POR of each power domain, indexed by DomainAonSel
+          and DomainMainSel.
           '''
         struct: logic
         type: uni
@@ -25391,8 +25467,9 @@
         name: pwr
         desc:
           '''
-          Reset request signals from power manager.
-          Power manager can request for specific domains of the lc/sys reset tree to assert.
+          Secondary partition: from the power manager, the requests of the life cycle and system
+          resets of each power domain, their cause and the hardware reset requests, and to it, the
+          state of the life cycle and system roots of each power domain.
           '''
         struct: pwr_rst
         type: req_rsp
@@ -25408,7 +25485,7 @@
       }
       {
         name: resets
-        desc: Leaf resets fed to the system.
+        desc: Primary partition: the Main variants of the resets that it outputs.
         struct: rstmgr_out_primary
         package: rstmgr_pkg
         type: uni
@@ -25423,7 +25500,11 @@
       }
       {
         name: resets_secondary
-        desc: Leaf resets fed to the system.
+        desc:
+          '''
+          Secondary partition: the Aon variants of the resets, and the Main variants that it outputs
+          for modules in Aon.
+          '''
         struct: rstmgr_out_secondary
         package: rstmgr_pkg
         type: uni
@@ -25439,7 +25520,7 @@
       }
       {
         name: rst_en
-        desc: Low-power-group outputs used by alert handler.
+        desc: Primary partition: the reset asserted indications of the resets of both partitions.
         struct: rstmgr_rst_en_primary
         package: rstmgr_pkg
         type: uni
@@ -25454,7 +25535,11 @@
       }
       {
         name: alert_dump
-        desc: Alert handler crash dump information.
+        desc:
+          '''
+          Primary partition: from the alert handler, its crash dump information, which the primary
+          partition stores.
+          '''
         struct: alert_crashdump
         package: alert_handler_pkg
         type: uni
@@ -25470,7 +25555,11 @@
       }
       {
         name: cpu_dump
-        desc: Main processing element crash dump information.
+        desc:
+          '''
+          Primary partition: from the main processing element, its crash dump information, which the
+          primary partition stores.
+          '''
         struct: cpu_crash_dump
         package: rv_core_ibex_pkg
         type: uni
@@ -25486,7 +25575,7 @@
       }
       {
         name: sw_rst_req
-        desc: Software requested system reset to pwrmgr.
+        desc: Secondary partition: to the power manager, the software reset request of RESET_REQ.
         struct: mubi4
         package: prim_mubi_pkg
         type: uni
@@ -25502,7 +25591,12 @@
       }
       {
         name: intraip_s2p
-        desc: Secondary-to-primary partition communication
+        desc:
+          '''
+          Secondary partition: to the primary partition, the roots, the registers kept in Aon, the
+          dump captures, the record of ERR_CODE, the reset asserted indications of the secondary
+          partition, and the scan signals.
+          '''
         struct: intraip_s2p
         package: rstmgr_pkg
         type: uni
@@ -25518,7 +25612,11 @@
       }
       {
         name: intraip_s2p
-        desc: Secondary-to-primary partition communication
+        desc:
+          '''
+          Primary partition: receives `intraip_s2p` from the secondary partition. See the `req` end of
+          `intraip_s2p` for its content.
+          '''
         struct: intraip_s2p
         package: rstmgr_pkg
         type: uni
@@ -25532,7 +25630,12 @@
       }
       {
         name: intraip_p2s
-        desc: Primary-to-secondary partition communication
+        desc:
+          '''
+          Primary partition: to the secondary partition, the clocks, the software writes to the
+          registers kept in Aon, the errors of the primary partition, and the resets that cross to
+          Aon.
+          '''
         struct: intraip_p2s
         package: rstmgr_pkg
         type: uni
@@ -25547,7 +25650,11 @@
       }
       {
         name: intraip_p2s
-        desc: Primary-to-secondary partition communication
+        desc:
+          '''
+          Secondary partition: receives `intraip_p2s` from the primary partition. See the `req` end of
+          `intraip_p2s` for its content.
+          '''
         struct: intraip_p2s
         package: rstmgr_pkg
         type: uni
@@ -25578,7 +25685,11 @@
       }
       {
         name: clocks
-        desc: Clocks hosted in the primary partition.
+        desc:
+          '''
+          Primary partition: the clocks that it outputs. See [Signals Between the
+          Partitions](#signals-between-the-partitions) for the fields.
+          '''
         struct: clkmgr_out_primary
         package: clkmgr_pkg
         type: uni
@@ -25593,7 +25704,11 @@
       }
       {
         name: clocks_secondary
-        desc: Clocks hosted in the secondary partition.
+        desc:
+          '''
+          Secondary partition: the clocks that it outputs. See [Signals Between the
+          Partitions](#signals-between-the-partitions) for the fields.
+          '''
         struct: clkmgr_out_secondary
         package: clkmgr_pkg
         type: uni
@@ -25609,7 +25724,11 @@
       }
       {
         name: cg_en
-        desc: Clock gating indications for all the clocks (output by the primary partition).
+        desc:
+          '''
+          Primary partition: the clock gating indication of every clock, named after the clock
+          without `clk_`. True means the clock is gated.
+          '''
         struct: clkmgr_cg_en_primary
         package: clkmgr_pkg
         type: uni
@@ -25626,8 +25745,10 @@
         name: main_pd_aon_clk_en
         desc:
           '''
-          The clkmgr uses this signal to gate clk_aon to the Main power domain during a
-          power-down. The gate prevents glitches on the clock. See the pwrmgr interface
+          Secondary partition: from the power manager. Gates the copy of the clock from the always-on
+          source for the primary partition. The power manager closes the gate before the Main power
+          domain is clamped. It opens the gate once the domain's power is good, before the clamp
+          releases. The clock therefore does not glitch at the clamp. See the pwrmgr interface
           definition for more details of main_pd_aon_clk_en_o.
           '''
         struct: logic
@@ -25644,7 +25765,11 @@
       }
       {
         name: intraip_s2p
-        desc: Secondary-to-primary partition communication.
+        desc:
+          '''
+          Secondary partition: the signals that it sends to the primary partition. See [Signals
+          Between the Partitions](#signals-between-the-partitions) for the fields.
+          '''
         struct: intraip_s2p
         package: clkmgr_pkg
         type: uni
@@ -25660,7 +25785,11 @@
       }
       {
         name: intraip_s2p
-        desc: Secondary-to-primary partition communication.
+        desc:
+          '''
+          Primary partition: the signals that it receives from the secondary partition. See [Signals
+          Between the Partitions](#signals-between-the-partitions) for the fields.
+          '''
         struct: intraip_s2p
         package: clkmgr_pkg
         type: uni
@@ -25674,7 +25803,11 @@
       }
       {
         name: intraip_p2s
-        desc: Primary-to-secondary partition communication.
+        desc:
+          '''
+          Primary partition: the signals that it sends to the secondary partition. See [Signals
+          Between the Partitions](#signals-between-the-partitions) for the fields.
+          '''
         struct: intraip_p2s
         package: clkmgr_pkg
         type: uni
@@ -25689,7 +25822,11 @@
       }
       {
         name: intraip_p2s
-        desc: Primary-to-secondary partition communication.
+        desc:
+          '''
+          Secondary partition: the signals that it receives from the primary partition. See [Signals
+          Between the Partitions](#signals-between-the-partitions) for the fields.
+          '''
         struct: intraip_p2s
         package: clkmgr_pkg
         type: uni
@@ -25704,6 +25841,11 @@
       }
       {
         name: jitter_en
+        desc:
+          '''
+          Primary partition: to the AST. Enables clock jitter, from
+          [`JITTER_ENABLE`](registers.md#jitter_enable).
+          '''
         struct: mubi4
         package: prim_mubi_pkg
         type: uni
@@ -25718,6 +25860,11 @@
       }
       {
         name: pwr
+        desc:
+          '''
+          Secondary partition: from the power manager, the clock enable request of each source clock
+          that is not always-on, and to it, the status of each of their root gates.
+          '''
         struct: pwr_clk
         type: req_rsp
         act: rsp
@@ -25732,6 +25879,11 @@
       }
       {
         name: idle
+        desc:
+          '''
+          Primary partition: from the units with hinted clocks, one per unit, in the order of
+          `clkmgr_pkg::hint_names_e`. True means the unit is idle, so its clock can be gated.
+          '''
         struct: mubi4
         package: prim_mubi_pkg
         type: uni

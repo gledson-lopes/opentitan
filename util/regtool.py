@@ -197,6 +197,11 @@ def main():
     if fmt is None:
         fmt = 'hjson'
 
+    if args.novalidate and fmt not in ('hjson', 'json', 'compact'):
+        log.error('--novalidate only works with the JSON output formats, '
+                  'not with the {} format.'.format(fmt))
+        sys.exit(1)
+
     infile = args.input
 
     # Split parameters into key=value pairs.
@@ -305,7 +310,7 @@ def main():
         if found_lunder:
             src_lic = found_lunder
         if found_spdx:
-            src_lic += '\n' + found_spdx
+            src_lic = found_spdx if src_lic is None else src_lic + '\n' + found_spdx
 
         with outfile:
             if fmt == 'registers':

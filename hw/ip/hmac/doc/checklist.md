@@ -54,7 +54,7 @@ Code Quality  | [CDC_SETUP][]             | Waived      | No block-level flow av
 Code Quality  | [RDC_SETUP][]             | Waived      | No block-level flow available - waived to top-level signoff.
 Code Quality  | [AREA_CHECK][]            | Done        |
 Code Quality  | [TIMING_CHECK][]          | Done        | Fmax @ 24 MHz on ChipWhisperer CW340
-Security      | [SEC_CM_DOCUMENTED][]     | Done        | Additional control-path FI CMs are under review in #32412.
+Security      | [SEC_CM_DOCUMENTED][]     | Done        | Additional control-path FI CMs were added in #32412.
 
 [NEW_FEATURES]:        ../../../../doc/project_governance/checklist/README.md#new_features
 [BLOCK_DIAGRAM]:       ../../../../doc/project_governance/checklist/README.md#block_diagram
@@ -79,11 +79,11 @@ Security      | [SEC_CM_DOCUMENTED][]     | Done        | Additional control-pat
 
  Type         | Item                         | Resolution  | Note/Collaterals
 --------------|------------------------------|-------------|------------------
-Security      | [SEC_CM_ASSETS_LISTED][]     | Not Started |
-Security      | [SEC_CM_IMPLEMENTED][]       | Not Started |
-Security      | [SEC_CM_RND_CNST][]          | Not Started |
-Security      | [SEC_CM_NON_RESET_FLOPS][]   | Not Started |
-Security      | [SEC_CM_SHADOW_REGS][]       | Not Started |
+Security      | [SEC_CM_ASSETS_LISTED][]     | Done        |
+Security      | [SEC_CM_IMPLEMENTED][]       | Done        |
+Security      | [SEC_CM_RND_CNST][]          | N/A         |
+Security      | [SEC_CM_NON_RESET_FLOPS][]   | N/A         |
+Security      | [SEC_CM_SHADOW_REGS][]       | N/A         |
 Security      | [SEC_CM_RTL_REVIEWED][]      | Not Started |
 Security      | [SEC_CM_COUNCIL_REVIEWED][]  | Not Started |
 

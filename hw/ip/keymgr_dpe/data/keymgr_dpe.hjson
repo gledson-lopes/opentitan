@@ -20,7 +20,7 @@
       version:            "2.0.0",
       life_stage:         "L1",
       design_stage:       "D2",
-      verification_stage: "V0",
+      verification_stage: "V1",
       dif_stage:          "S0",
     }
   ]
@@ -395,6 +395,34 @@
 
   features: [
     {
+      name: "KEYMGR_DPE.ADVANCE",
+      desc: '''DICE compliant derivation of a child context from a parent slot into a destination
+            slot, using software and hardware binding inputs.
+            '''
+    }
+    {
+      name: "KEYMGR_DPE.KDF_ENGINE",
+      desc: '''The key derivation function is computed either in hardware by KMAC or as an HKDF
+            by software running on OTBN, depending on the `KdfEngineSel` parameter. If both are
+            available, software selects the engine through KDF_ENGINE_SHADOWED.
+            '''
+    }
+    {
+      name: "KEYMGR_DPE.SLOT.POLICY",
+      desc: '''Each slot holds a policy, which controls whether the slot can derive children,
+            whether it is overwritten by its own child after an advance and whether keys can be
+            generated from it. Software sets the policy of a child slot during the advance. A slot
+            that holds a root key always has a fixed policy.
+            '''
+    }
+    {
+      name: "KEYMGR_DPE.KEY_VERSIONING",
+      desc: '''Each slot holds a maximum key version. Key generation fails if the requested
+            version is greater than this maximum. Software sets the maximum of a child slot through
+            MAX_KEY_VER_SHADOWED before the context is derived.
+            '''
+    }
+    {
       name: "KEYMGR_DPE.SIDELOAD.KMAC",
       desc: '''Versioned key generation for KMAC. The key is only visible to hardware. This is
             tracked in a feature called KMAC.KEY.SIDELOAD, which is located inside the KMAC.
@@ -422,6 +450,12 @@
             salt and version values are used as inputs in the key derivation function along with
             the selected hw slot. The derived keys can be directed to software registers,
             or sideloaded to hardware security blocks.
+            '''
+    }
+    {
+      name: "KEYMGR_DPE.ROOT_KEY",
+      desc: '''Software can load the creator root key or a secondary root key into an empty slot
+            to start separate DICE hierarchies. Both loads are lockable until reset.
             '''
     }
   ]
@@ -597,7 +631,7 @@
     }
     { name: "KMAC_IF_DONE.CTRL.CONSISTENCY",
       desc: '''
-        Spurious kmac done check.
+        Spurious kmac done check, or a kmac response withdrawn before it is accepted.
       '''
     }
     { name: "RESEED.CTR.REDUN",
@@ -616,6 +650,21 @@
     { name: "SIDELOAD_CTRL.FSM.SPARSE",
       desc: '''
         Sideload control FSM is sparsely encoded.
+      '''
+    }
+    { name: "SLOT_UPDATE.CTRL.CONSISTENCY",
+      desc: '''
+        After an advance the written key slot is read back and compared against the KMAC digest
+        (only the lower `VerifyKeyWidth` bits (64b) of key share 0) and the expected metadata.
+        Writing into an occupied slot or a mismatch raises a fault.
+      '''
+    }
+    { name: "SLOT.KEY.SCA",
+      desc: '''
+        During an in-place advance, the parent key is overwritten with randomness before the
+        child is stored in the same slot.
+        The slot operand used in StAdvVerifySlot is blanked outside of the verify
+        cycle, so the parent and the child never meet in the comparator.
       '''
     }
     { name: "CTRL.KEY.INTEGRITY",
@@ -1457,7 +1506,7 @@
         { bits: "2",
           name: "KMAC_DONE",
           resval: "0x0"
-          desc: "The kmac transfer interface encountered an unexpected done, asynchronous fault.",
+          desc: "The kmac transfer interface encountered an unexpected done or a response withdrawn before it was accepted, asynchronous fault.",
         },
         { bits: "3",
           name: "KMAC_OP",
@@ -1513,6 +1562,11 @@
           name: "KEY_ECC",
           resval: "0x0"
           desc: "Secret key ecc error, asynchronous fault",
+        },
+        { bits: "14",
+          name: "SLOT_UPDATE",
+          resval: "0x0"
+          desc: "Slot update error, asynchronous fault",
         },
       ]
     },
@@ -1630,6 +1684,7 @@
       desc: "Enforce the software binding value as the only advance input message until the next reset",
       swaccess: "rw1s",
       hwaccess: "hro",
+      regwen: "CFG_REGWEN",
       fields: [
         { bits: "3:0",
           name: "ENFORCE",
@@ -1644,6 +1699,7 @@
           `CONTROL_SHADOWED.SW_BINDING_ONLY` set will fail with an `invalid_op` error without
           updating the destination slot.
           Advance operations from later boot stages are not affected.
+          This register is gated by `CFG_REGWEN` thus not modifiable during an ongoing operation.
 
           Every encoding except `kMultiBitBool4False` will be treated as locked.
           '''

@@ -7,7 +7,7 @@
   one_line_desc:      "Accelerator for SHA-2 256/384/512-based keyed HMAC and the hash function",
   one_paragraph_desc: '''
   HMAC Accelerator is a keyed hash based message authentication code generator using [SHA-2 256/384/512][nist-fips-180-4] to check the integrity of an incoming message and optionally a signature signed with the same secret key.
-  This HMAC implementation is not hardened against side-channel analysis (SCA) or fault injection (FI) attacks; it is meant purely for hashing acceleration.
+  This HMAC implementation is not hardened against side-channel analysis (SCA) attacks and only implements selected fault injection (FI) countermeasures.
   If hardened MAC operations are required, either the KMAC Accelerator or a software implementation should be used.
 
   [nist-fips-180-4]: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf
@@ -192,7 +192,20 @@
       desc: "End-to-end bus integrity scheme."
     }
     { name: "KEY.SIDELOAD"
-      desc: "Key from KeyMgr is sideloaded."
+      desc: '''
+            Key from KeyMgr is sideloaded.
+            While an operation with a sideloaded key is in progress, the digest registers return
+            zero and save-and-restore is disabled.
+            '''
+    }
+    { name: "KEY.SW_UNREADABLE"
+      desc: "Key registers are not readable by software."
+    }
+    { name: "KEY.SEC_WIPE"
+      desc: '''
+            Software can overwrite the secret key, the intermediate hash state, the digest and the
+            message array with a value by writing WIPE_SECRET.
+            '''
     }
     { name: "FSM.SPARSE"
       desc: "The HMAC core and done-tracking FSMs are sparsely encoded."

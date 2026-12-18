@@ -4961,8 +4961,8 @@
           name: por_n
           desc:
             '''
-            Root power on reset signals from ast.
-            There is one root reset signal for each core power domain.
+            Secondary partition: from the AST, the POR of each power domain, indexed by DomainAonSel
+            and DomainMainSel.
             '''
           struct: logic
           type: uni
@@ -4981,8 +4981,9 @@
           name: pwr
           desc:
             '''
-            Reset request signals from power manager.
-            Power manager can request for specific domains of the lc/sys reset tree to assert.
+            Secondary partition: from the power manager, the requests of the life cycle and system
+            resets of each power domain, their cause and the hardware reset requests, and to it, the
+            state of the life cycle and system roots of each power domain.
             '''
           struct: pwr_rst
           type: req_rsp
@@ -4998,7 +4999,7 @@
         }
         {
           name: resets
-          desc: Leaf resets fed to the system.
+          desc: Primary partition: the Main variants of the resets that it outputs.
           struct: rstmgr_out_primary
           package: rstmgr_pkg
           type: uni
@@ -5012,7 +5013,11 @@
         }
         {
           name: resets_secondary
-          desc: Leaf resets fed to the system.
+          desc:
+            '''
+            Secondary partition: the Aon variants of the resets, and the Main variants that it outputs
+            for modules in Aon.
+            '''
           struct: rstmgr_out_secondary
           package: rstmgr_pkg
           type: uni
@@ -5027,7 +5032,7 @@
         }
         {
           name: rst_en
-          desc: Low-power-group outputs used by alert handler.
+          desc: Primary partition: the reset asserted indications of the resets of both partitions.
           struct: rstmgr_rst_en_primary
           package: rstmgr_pkg
           type: uni
@@ -5040,7 +5045,11 @@
         }
         {
           name: alert_dump
-          desc: Alert handler crash dump information.
+          desc:
+            '''
+            Primary partition: from the alert handler, its crash dump information, which the primary
+            partition stores.
+            '''
           struct: alert_crashdump
           package: alert_handler_pkg
           type: uni
@@ -5054,7 +5063,11 @@
         }
         {
           name: cpu_dump
-          desc: Main processing element crash dump information.
+          desc:
+            '''
+            Primary partition: from the main processing element, its crash dump information, which the
+            primary partition stores.
+            '''
           struct: cpu_crash_dump
           package: rv_core_ibex_pkg
           type: uni
@@ -5068,7 +5081,7 @@
         }
         {
           name: sw_rst_req
-          desc: Software requested system reset to pwrmgr.
+          desc: Secondary partition: to the power manager, the software reset request of RESET_REQ.
           struct: mubi4
           package: prim_mubi_pkg
           type: uni
@@ -5084,7 +5097,12 @@
         }
         {
           name: intraip_s2p
-          desc: Secondary-to-primary partition communication
+          desc:
+            '''
+            Secondary partition: to the primary partition, the roots, the registers kept in Aon, the
+            dump captures, the record of ERR_CODE, the reset asserted indications of the secondary
+            partition, and the scan signals.
+            '''
           struct: intraip_s2p
           package: rstmgr_pkg
           type: uni
@@ -5102,7 +5120,11 @@
         }
         {
           name: intraip_s2p
-          desc: Secondary-to-primary partition communication
+          desc:
+            '''
+            Primary partition: receives `intraip_s2p` from the secondary partition. See the `req` end of
+            `intraip_s2p` for its content.
+            '''
           struct: intraip_s2p
           package: rstmgr_pkg
           type: uni
@@ -5118,7 +5140,12 @@
         }
         {
           name: intraip_p2s
-          desc: Primary-to-secondary partition communication
+          desc:
+            '''
+            Primary partition: to the secondary partition, the clocks, the software writes to the
+            registers kept in Aon, the errors of the primary partition, and the resets that cross to
+            Aon.
+            '''
           struct: intraip_p2s
           package: rstmgr_pkg
           type: uni
@@ -5135,7 +5162,11 @@
         }
         {
           name: intraip_p2s
-          desc: Primary-to-secondary partition communication
+          desc:
+            '''
+            Secondary partition: receives `intraip_p2s` from the primary partition. See the `req` end of
+            `intraip_p2s` for its content.
+            '''
           struct: intraip_p2s
           package: rstmgr_pkg
           type: uni
@@ -5295,7 +5326,11 @@
       [
         {
           name: clocks
-          desc: Clocks hosted in the primary partition.
+          desc:
+            '''
+            Primary partition: the clocks that it outputs. See [Signals Between the
+            Partitions](#signals-between-the-partitions) for the fields.
+            '''
           struct: clkmgr_out_primary
           package: clkmgr_pkg
           type: uni
@@ -5309,7 +5344,11 @@
         }
         {
           name: clocks_secondary
-          desc: Clocks hosted in the secondary partition.
+          desc:
+            '''
+            Secondary partition: the clocks that it outputs. See [Signals Between the
+            Partitions](#signals-between-the-partitions) for the fields.
+            '''
           struct: clkmgr_out_secondary
           package: clkmgr_pkg
           type: uni
@@ -5324,7 +5363,11 @@
         }
         {
           name: cg_en
-          desc: Clock gating indications for all the clocks (output by the primary partition).
+          desc:
+            '''
+            Primary partition: the clock gating indication of every clock, named after the clock
+            without `clk_`. True means the clock is gated.
+            '''
           struct: clkmgr_cg_en_primary
           package: clkmgr_pkg
           type: uni
@@ -5339,8 +5382,10 @@
           name: main_pd_aon_clk_en
           desc:
             '''
-            The clkmgr uses this signal to gate clk_aon to the Main power domain during a
-            power-down. The gate prevents glitches on the clock. See the pwrmgr interface
+            Secondary partition: from the power manager. Gates the copy of the clock from the always-on
+            source for the primary partition. The power manager closes the gate before the Main power
+            domain is clamped. It opens the gate once the domain's power is good, before the clamp
+            releases. The clock therefore does not glitch at the clamp. See the pwrmgr interface
             definition for more details of main_pd_aon_clk_en_o.
             '''
           struct: logic
@@ -5357,7 +5402,11 @@
         }
         {
           name: intraip_s2p
-          desc: Secondary-to-primary partition communication.
+          desc:
+            '''
+            Secondary partition: the signals that it sends to the primary partition. See [Signals
+            Between the Partitions](#signals-between-the-partitions) for the fields.
+            '''
           struct: intraip_s2p
           package: clkmgr_pkg
           type: uni
@@ -5375,7 +5424,11 @@
         }
         {
           name: intraip_s2p
-          desc: Secondary-to-primary partition communication.
+          desc:
+            '''
+            Primary partition: the signals that it receives from the secondary partition. See [Signals
+            Between the Partitions](#signals-between-the-partitions) for the fields.
+            '''
           struct: intraip_s2p
           package: clkmgr_pkg
           type: uni
@@ -5391,7 +5444,11 @@
         }
         {
           name: intraip_p2s
-          desc: Primary-to-secondary partition communication.
+          desc:
+            '''
+            Primary partition: the signals that it sends to the secondary partition. See [Signals
+            Between the Partitions](#signals-between-the-partitions) for the fields.
+            '''
           struct: intraip_p2s
           package: clkmgr_pkg
           type: uni
@@ -5408,7 +5465,11 @@
         }
         {
           name: intraip_p2s
-          desc: Primary-to-secondary partition communication.
+          desc:
+            '''
+            Secondary partition: the signals that it receives from the primary partition. See [Signals
+            Between the Partitions](#signals-between-the-partitions) for the fields.
+            '''
           struct: intraip_p2s
           package: clkmgr_pkg
           type: uni
@@ -5425,6 +5486,11 @@
         }
         {
           name: lc_hw_debug_en
+          desc:
+            '''
+            Primary partition: from the life cycle controller. Allows the software request for the
+            external clock, in [`EXTCLK_CTRL.SEL`](registers.md#extclk_ctrl).
+            '''
           struct: lc_tx
           package: lc_ctrl_pkg
           type: uni
@@ -5438,6 +5504,11 @@
         }
         {
           name: io_clk_byp_req
+          desc:
+            '''
+            Primary partition: to the AST. Requests that the io source clock is switched to the external
+            clock, for the request of the life cycle controller.
+            '''
           struct: mubi4
           package: prim_mubi_pkg
           type: uni
@@ -5452,6 +5523,7 @@
         }
         {
           name: io_clk_byp_ack
+          desc: Primary partition: from the AST. Acknowledges `io_clk_byp_req`.
           struct: mubi4
           package: prim_mubi_pkg
           type: uni
@@ -5466,6 +5538,12 @@
         }
         {
           name: all_clk_byp_req
+          desc:
+            '''
+            Primary partition: to the AST. Requests that every source clock is switched to the external
+            clock, for the request of software in [`EXTCLK_CTRL.SEL`](registers.md#extclk_ctrl), while
+            `lc_hw_debug_en` allows it.
+            '''
           struct: mubi4
           package: prim_mubi_pkg
           type: uni
@@ -5480,6 +5558,11 @@
         }
         {
           name: all_clk_byp_ack
+          desc:
+            '''
+            Primary partition: from the AST. Acknowledges `all_clk_byp_req`. Software reads it in
+            [`EXTCLK_STATUS`](registers.md#extclk_status).
+            '''
           struct: mubi4
           package: prim_mubi_pkg
           type: uni
@@ -5494,6 +5577,12 @@
         }
         {
           name: hi_speed_sel
+          desc:
+            '''
+            Primary partition: to the AST. Whether the external clock is high speed, from
+            [`EXTCLK_CTRL.HI_SPEED_SEL`](registers.md#extclk_ctrl). True only while `all_clk_byp_req` is
+            True, and in reset.
+            '''
           struct: mubi4
           package: prim_mubi_pkg
           type: uni
@@ -5508,6 +5597,11 @@
         }
         {
           name: div_step_down_req
+          desc:
+            '''
+            Primary partition: from the AST. Requests that the dividers halve their divisor, which
+            doubles the divided clocks' frequency, while the external clock runs at half speed.
+            '''
           struct: mubi4
           package: prim_mubi_pkg
           type: uni
@@ -5522,6 +5616,11 @@
         }
         {
           name: lc_clk_byp_req
+          desc:
+            '''
+            Primary partition: from the life cycle controller. Requests that the io source clock is
+            switched to the external clock.
+            '''
           struct: lc_tx
           package: lc_ctrl_pkg
           type: uni
@@ -5535,6 +5634,11 @@
         }
         {
           name: lc_clk_byp_ack
+          desc:
+            '''
+            Primary partition: to the life cycle controller. Acknowledges `lc_clk_byp_req` once the AST
+            has acknowledged `io_clk_byp_req` and the dividers have stepped down.
+            '''
           struct: lc_tx
           package: lc_ctrl_pkg
           type: uni
@@ -5548,6 +5652,11 @@
         }
         {
           name: jitter_en
+          desc:
+            '''
+            Primary partition: to the AST. Enables clock jitter, from
+            [`JITTER_ENABLE`](registers.md#jitter_enable).
+            '''
           struct: mubi4
           package: prim_mubi_pkg
           type: uni
@@ -5561,6 +5670,11 @@
         }
         {
           name: pwr
+          desc:
+            '''
+            Secondary partition: from the power manager, the clock enable request of each source clock
+            that is not always-on, and to it, the status of each of their root gates.
+            '''
           struct: pwr_clk
           type: req_rsp
           act: rsp
@@ -5575,6 +5689,11 @@
         }
         {
           name: idle
+          desc:
+            '''
+            Primary partition: from the units with hinted clocks, one per unit, in the order of
+            `clkmgr_pkg::hint_names_e`. True means the unit is idle, so its clock can be gated.
+            '''
           struct: mubi4
           package: prim_mubi_pkg
           type: uni
@@ -5589,7 +5708,11 @@
         }
         {
           name: calib_rdy
-          desc: Indicates clocks are calibrated and frequencies accurate
+          desc:
+            '''
+            Primary partition: from the AST. Indicates clocks are calibrated and frequencies accurate.
+            While False, the measurements are disabled.
+            '''
           struct: mubi4
           package: prim_mubi_pkg
           type: uni
@@ -7289,26 +7412,40 @@
           index: -1
         }
         {
-          name: flash_power_down_h
-          desc: Flash power down
+          name: rram_power_down_h
+          desc: RRAM power down, connected to the RRAM macro (VCC domain)
           struct: logic
           type: uni
           act: req
           width: 1
           partition: secondary
           inst_name: ast
+          default: ""
+          package: ""
+          end_idx: -1
+          top_type: broadcast
+          top_signame: ast_rram_power_down_h
           index: -1
+          external: true
+          conn_type: false
         }
         {
-          name: flash_power_ready_h
-          desc: Flash power ready
+          name: rram_disable
+          desc: RRAM disable, disables the RRAM access (VDD domain)
           struct: logic
           type: uni
           act: req
           width: 1
           partition: secondary
           inst_name: ast
+          default: ""
+          package: ""
+          end_idx: -1
+          top_type: broadcast
+          top_signame: ast_rram_disable
           index: -1
+          external: true
+          conn_type: false
         }
         {
           name: otp_power_seq
@@ -8568,6 +8705,48 @@
           default: ""
           domain: Main
           top_signame: pinmux_rram_jtag
+          index: -1
+          external: true
+          conn_type: false
+        }
+        {
+          name: rram_power_down_h
+          desc:
+            '''
+            RRAM power down from the AST.
+            It is in the VCC domain and is connected directly to the RRAM macro.
+            1 keeps the RRAM array off.
+            '''
+          struct: logic
+          type: uni
+          act: rcv
+          width: 1
+          inst_name: rram_macro
+          default: ""
+          package: ""
+          domain: Main
+          top_signame: ast_rram_power_down_h
+          index: -1
+          external: true
+          conn_type: false
+        }
+        {
+          name: rram_disable
+          desc:
+            '''
+            RRAM disable from the AST.
+            It is in the VDD domain.
+            1 disables the RRAM access.
+            '''
+          struct: logic
+          type: uni
+          act: rcv
+          width: 1
+          inst_name: rram_macro
+          default: ""
+          package: ""
+          domain: Main
+          top_signame: ast_rram_disable
           index: -1
           external: true
           conn_type: false
@@ -13339,6 +13518,14 @@
   {
     connect:
     {
+      ast.rram_power_down_h:
+      [
+        rram_macro.rram_power_down_h
+      ]
+      ast.rram_disable:
+      [
+        rram_macro.rram_disable
+      ]
       ast.adc:
       [
         adc_ctrl.adc
@@ -24244,6 +24431,30 @@
         default: "'0"
       }
       {
+        package: ""
+        struct: logic
+        domain: chip
+        signame: ast_rram_power_down_h
+        width: 1
+        type: uni
+        end_idx: -1
+        act: req
+        suffix: ""
+        default: 1'b0
+      }
+      {
+        package: ""
+        struct: logic
+        domain: chip
+        signame: ast_rram_disable
+        width: 1
+        type: uni
+        end_idx: -1
+        act: req
+        suffix: ""
+        default: 1'b0
+      }
+      {
         package: prim_mubi_pkg
         struct: mubi4
         domain: chip
@@ -29225,8 +29436,8 @@
         name: por_n
         desc:
           '''
-          Root power on reset signals from ast.
-          There is one root reset signal for each core power domain.
+          Secondary partition: from the AST, the POR of each power domain, indexed by DomainAonSel
+          and DomainMainSel.
           '''
         struct: logic
         type: uni
@@ -29245,8 +29456,9 @@
         name: pwr
         desc:
           '''
-          Reset request signals from power manager.
-          Power manager can request for specific domains of the lc/sys reset tree to assert.
+          Secondary partition: from the power manager, the requests of the life cycle and system
+          resets of each power domain, their cause and the hardware reset requests, and to it, the
+          state of the life cycle and system roots of each power domain.
           '''
         struct: pwr_rst
         type: req_rsp
@@ -29262,7 +29474,7 @@
       }
       {
         name: resets
-        desc: Leaf resets fed to the system.
+        desc: Primary partition: the Main variants of the resets that it outputs.
         struct: rstmgr_out_primary
         package: rstmgr_pkg
         type: uni
@@ -29276,7 +29488,11 @@
       }
       {
         name: resets_secondary
-        desc: Leaf resets fed to the system.
+        desc:
+          '''
+          Secondary partition: the Aon variants of the resets, and the Main variants that it outputs
+          for modules in Aon.
+          '''
         struct: rstmgr_out_secondary
         package: rstmgr_pkg
         type: uni
@@ -29291,7 +29507,7 @@
       }
       {
         name: rst_en
-        desc: Low-power-group outputs used by alert handler.
+        desc: Primary partition: the reset asserted indications of the resets of both partitions.
         struct: rstmgr_rst_en_primary
         package: rstmgr_pkg
         type: uni
@@ -29304,7 +29520,11 @@
       }
       {
         name: alert_dump
-        desc: Alert handler crash dump information.
+        desc:
+          '''
+          Primary partition: from the alert handler, its crash dump information, which the primary
+          partition stores.
+          '''
         struct: alert_crashdump
         package: alert_handler_pkg
         type: uni
@@ -29318,7 +29538,11 @@
       }
       {
         name: cpu_dump
-        desc: Main processing element crash dump information.
+        desc:
+          '''
+          Primary partition: from the main processing element, its crash dump information, which the
+          primary partition stores.
+          '''
         struct: cpu_crash_dump
         package: rv_core_ibex_pkg
         type: uni
@@ -29332,7 +29556,7 @@
       }
       {
         name: sw_rst_req
-        desc: Software requested system reset to pwrmgr.
+        desc: Secondary partition: to the power manager, the software reset request of RESET_REQ.
         struct: mubi4
         package: prim_mubi_pkg
         type: uni
@@ -29348,7 +29572,12 @@
       }
       {
         name: intraip_s2p
-        desc: Secondary-to-primary partition communication
+        desc:
+          '''
+          Secondary partition: to the primary partition, the roots, the registers kept in Aon, the
+          dump captures, the record of ERR_CODE, the reset asserted indications of the secondary
+          partition, and the scan signals.
+          '''
         struct: intraip_s2p
         package: rstmgr_pkg
         type: uni
@@ -29366,7 +29595,11 @@
       }
       {
         name: intraip_s2p
-        desc: Secondary-to-primary partition communication
+        desc:
+          '''
+          Primary partition: receives `intraip_s2p` from the secondary partition. See the `req` end of
+          `intraip_s2p` for its content.
+          '''
         struct: intraip_s2p
         package: rstmgr_pkg
         type: uni
@@ -29382,7 +29615,12 @@
       }
       {
         name: intraip_p2s
-        desc: Primary-to-secondary partition communication
+        desc:
+          '''
+          Primary partition: to the secondary partition, the clocks, the software writes to the
+          registers kept in Aon, the errors of the primary partition, and the resets that cross to
+          Aon.
+          '''
         struct: intraip_p2s
         package: rstmgr_pkg
         type: uni
@@ -29399,7 +29637,11 @@
       }
       {
         name: intraip_p2s
-        desc: Primary-to-secondary partition communication
+        desc:
+          '''
+          Secondary partition: receives `intraip_p2s` from the primary partition. See the `req` end of
+          `intraip_p2s` for its content.
+          '''
         struct: intraip_p2s
         package: rstmgr_pkg
         type: uni
@@ -29430,7 +29672,11 @@
       }
       {
         name: clocks
-        desc: Clocks hosted in the primary partition.
+        desc:
+          '''
+          Primary partition: the clocks that it outputs. See [Signals Between the
+          Partitions](#signals-between-the-partitions) for the fields.
+          '''
         struct: clkmgr_out_primary
         package: clkmgr_pkg
         type: uni
@@ -29444,7 +29690,11 @@
       }
       {
         name: clocks_secondary
-        desc: Clocks hosted in the secondary partition.
+        desc:
+          '''
+          Secondary partition: the clocks that it outputs. See [Signals Between the
+          Partitions](#signals-between-the-partitions) for the fields.
+          '''
         struct: clkmgr_out_secondary
         package: clkmgr_pkg
         type: uni
@@ -29459,7 +29709,11 @@
       }
       {
         name: cg_en
-        desc: Clock gating indications for all the clocks (output by the primary partition).
+        desc:
+          '''
+          Primary partition: the clock gating indication of every clock, named after the clock
+          without `clk_`. True means the clock is gated.
+          '''
         struct: clkmgr_cg_en_primary
         package: clkmgr_pkg
         type: uni
@@ -29474,8 +29728,10 @@
         name: main_pd_aon_clk_en
         desc:
           '''
-          The clkmgr uses this signal to gate clk_aon to the Main power domain during a
-          power-down. The gate prevents glitches on the clock. See the pwrmgr interface
+          Secondary partition: from the power manager. Gates the copy of the clock from the always-on
+          source for the primary partition. The power manager closes the gate before the Main power
+          domain is clamped. It opens the gate once the domain's power is good, before the clamp
+          releases. The clock therefore does not glitch at the clamp. See the pwrmgr interface
           definition for more details of main_pd_aon_clk_en_o.
           '''
         struct: logic
@@ -29492,7 +29748,11 @@
       }
       {
         name: intraip_s2p
-        desc: Secondary-to-primary partition communication.
+        desc:
+          '''
+          Secondary partition: the signals that it sends to the primary partition. See [Signals
+          Between the Partitions](#signals-between-the-partitions) for the fields.
+          '''
         struct: intraip_s2p
         package: clkmgr_pkg
         type: uni
@@ -29510,7 +29770,11 @@
       }
       {
         name: intraip_s2p
-        desc: Secondary-to-primary partition communication.
+        desc:
+          '''
+          Primary partition: the signals that it receives from the secondary partition. See [Signals
+          Between the Partitions](#signals-between-the-partitions) for the fields.
+          '''
         struct: intraip_s2p
         package: clkmgr_pkg
         type: uni
@@ -29526,7 +29790,11 @@
       }
       {
         name: intraip_p2s
-        desc: Primary-to-secondary partition communication.
+        desc:
+          '''
+          Primary partition: the signals that it sends to the secondary partition. See [Signals
+          Between the Partitions](#signals-between-the-partitions) for the fields.
+          '''
         struct: intraip_p2s
         package: clkmgr_pkg
         type: uni
@@ -29543,7 +29811,11 @@
       }
       {
         name: intraip_p2s
-        desc: Primary-to-secondary partition communication.
+        desc:
+          '''
+          Secondary partition: the signals that it receives from the primary partition. See [Signals
+          Between the Partitions](#signals-between-the-partitions) for the fields.
+          '''
         struct: intraip_p2s
         package: clkmgr_pkg
         type: uni
@@ -29560,6 +29832,11 @@
       }
       {
         name: lc_hw_debug_en
+        desc:
+          '''
+          Primary partition: from the life cycle controller. Allows the software request for the
+          external clock, in [`EXTCLK_CTRL.SEL`](registers.md#extclk_ctrl).
+          '''
         struct: lc_tx
         package: lc_ctrl_pkg
         type: uni
@@ -29573,6 +29850,11 @@
       }
       {
         name: io_clk_byp_req
+        desc:
+          '''
+          Primary partition: to the AST. Requests that the io source clock is switched to the external
+          clock, for the request of the life cycle controller.
+          '''
         struct: mubi4
         package: prim_mubi_pkg
         type: uni
@@ -29587,6 +29869,7 @@
       }
       {
         name: io_clk_byp_ack
+        desc: Primary partition: from the AST. Acknowledges `io_clk_byp_req`.
         struct: mubi4
         package: prim_mubi_pkg
         type: uni
@@ -29601,6 +29884,12 @@
       }
       {
         name: all_clk_byp_req
+        desc:
+          '''
+          Primary partition: to the AST. Requests that every source clock is switched to the external
+          clock, for the request of software in [`EXTCLK_CTRL.SEL`](registers.md#extclk_ctrl), while
+          `lc_hw_debug_en` allows it.
+          '''
         struct: mubi4
         package: prim_mubi_pkg
         type: uni
@@ -29615,6 +29904,11 @@
       }
       {
         name: all_clk_byp_ack
+        desc:
+          '''
+          Primary partition: from the AST. Acknowledges `all_clk_byp_req`. Software reads it in
+          [`EXTCLK_STATUS`](registers.md#extclk_status).
+          '''
         struct: mubi4
         package: prim_mubi_pkg
         type: uni
@@ -29629,6 +29923,12 @@
       }
       {
         name: hi_speed_sel
+        desc:
+          '''
+          Primary partition: to the AST. Whether the external clock is high speed, from
+          [`EXTCLK_CTRL.HI_SPEED_SEL`](registers.md#extclk_ctrl). True only while `all_clk_byp_req` is
+          True, and in reset.
+          '''
         struct: mubi4
         package: prim_mubi_pkg
         type: uni
@@ -29643,6 +29943,11 @@
       }
       {
         name: div_step_down_req
+        desc:
+          '''
+          Primary partition: from the AST. Requests that the dividers halve their divisor, which
+          doubles the divided clocks' frequency, while the external clock runs at half speed.
+          '''
         struct: mubi4
         package: prim_mubi_pkg
         type: uni
@@ -29657,6 +29962,11 @@
       }
       {
         name: lc_clk_byp_req
+        desc:
+          '''
+          Primary partition: from the life cycle controller. Requests that the io source clock is
+          switched to the external clock.
+          '''
         struct: lc_tx
         package: lc_ctrl_pkg
         type: uni
@@ -29670,6 +29980,11 @@
       }
       {
         name: lc_clk_byp_ack
+        desc:
+          '''
+          Primary partition: to the life cycle controller. Acknowledges `lc_clk_byp_req` once the AST
+          has acknowledged `io_clk_byp_req` and the dividers have stepped down.
+          '''
         struct: lc_tx
         package: lc_ctrl_pkg
         type: uni
@@ -29683,6 +29998,11 @@
       }
       {
         name: jitter_en
+        desc:
+          '''
+          Primary partition: to the AST. Enables clock jitter, from
+          [`JITTER_ENABLE`](registers.md#jitter_enable).
+          '''
         struct: mubi4
         package: prim_mubi_pkg
         type: uni
@@ -29696,6 +30016,11 @@
       }
       {
         name: pwr
+        desc:
+          '''
+          Secondary partition: from the power manager, the clock enable request of each source clock
+          that is not always-on, and to it, the status of each of their root gates.
+          '''
         struct: pwr_clk
         type: req_rsp
         act: rsp
@@ -29710,6 +30035,11 @@
       }
       {
         name: idle
+        desc:
+          '''
+          Primary partition: from the units with hinted clocks, one per unit, in the order of
+          `clkmgr_pkg::hint_names_e`. True means the unit is idle, so its clock can be gated.
+          '''
         struct: mubi4
         package: prim_mubi_pkg
         type: uni
@@ -29724,7 +30054,11 @@
       }
       {
         name: calib_rdy
-        desc: Indicates clocks are calibrated and frequencies accurate
+        desc:
+          '''
+          Primary partition: from the AST. Indicates clocks are calibrated and frequencies accurate.
+          While False, the measurements are disabled.
+          '''
         struct: mubi4
         package: prim_mubi_pkg
         type: uni
@@ -31041,26 +31375,40 @@
         index: -1
       }
       {
-        name: flash_power_down_h
-        desc: Flash power down
+        name: rram_power_down_h
+        desc: RRAM power down, connected to the RRAM macro (VCC domain)
         struct: logic
         type: uni
         act: req
         width: 1
         partition: secondary
         inst_name: ast
+        default: ""
+        package: ""
+        end_idx: -1
+        top_type: broadcast
+        top_signame: ast_rram_power_down_h
         index: -1
+        external: true
+        conn_type: false
       }
       {
-        name: flash_power_ready_h
-        desc: Flash power ready
+        name: rram_disable
+        desc: RRAM disable, disables the RRAM access (VDD domain)
         struct: logic
         type: uni
         act: req
         width: 1
         partition: secondary
         inst_name: ast
+        default: ""
+        package: ""
+        end_idx: -1
+        top_type: broadcast
+        top_signame: ast_rram_disable
         index: -1
+        external: true
+        conn_type: false
       }
       {
         name: otp_power_seq
@@ -31938,6 +32286,48 @@
         default: ""
         domain: Main
         top_signame: pinmux_rram_jtag
+        index: -1
+        external: true
+        conn_type: false
+      }
+      {
+        name: rram_power_down_h
+        desc:
+          '''
+          RRAM power down from the AST.
+          It is in the VCC domain and is connected directly to the RRAM macro.
+          1 keeps the RRAM array off.
+          '''
+        struct: logic
+        type: uni
+        act: rcv
+        width: 1
+        inst_name: rram_macro
+        default: ""
+        package: ""
+        domain: Main
+        top_signame: ast_rram_power_down_h
+        index: -1
+        external: true
+        conn_type: false
+      }
+      {
+        name: rram_disable
+        desc:
+          '''
+          RRAM disable from the AST.
+          It is in the VDD domain.
+          1 disables the RRAM access.
+          '''
+        struct: logic
+        type: uni
+        act: rcv
+        width: 1
+        inst_name: rram_macro
+        default: ""
+        package: ""
+        domain: Main
+        top_signame: ast_rram_disable
         index: -1
         external: true
         conn_type: false
@@ -35429,6 +35819,86 @@
     ]
     external:
     [
+      {
+        package: ""
+        struct: logic
+        domain: Aon
+        inter_pd: true
+        signame: ast_rram_power_down_h_o
+        signame_chip:
+        {
+          asic: ast_rram_power_down_h
+          verilator: ast_rram_power_down_h
+          cw340: ast_rram_power_down_h
+        }
+        width: 1
+        type: uni
+        default: ""
+        direction: out
+        conn_type: false
+        index: -1
+        netname: ast_rram_power_down_h
+      }
+      {
+        package: ""
+        struct: logic
+        domain: Main
+        inter_pd: true
+        signame: ast_rram_power_down_h_i
+        signame_chip:
+        {
+          asic: ast_rram_power_down_h
+          verilator: ast_rram_power_down_h
+          cw340: ast_rram_power_down_h
+        }
+        width: 1
+        type: uni
+        default: ""
+        direction: in
+        conn_type: false
+        index: -1
+        netname: ast_rram_power_down_h
+      }
+      {
+        package: ""
+        struct: logic
+        domain: Aon
+        inter_pd: true
+        signame: ast_rram_disable_o
+        signame_chip:
+        {
+          asic: ast_rram_disable
+          verilator: ast_rram_disable
+          cw340: ast_rram_disable
+        }
+        width: 1
+        type: uni
+        default: ""
+        direction: out
+        conn_type: false
+        index: -1
+        netname: ast_rram_disable
+      }
+      {
+        package: ""
+        struct: logic
+        domain: Main
+        inter_pd: true
+        signame: ast_rram_disable_i
+        signame_chip:
+        {
+          asic: ast_rram_disable
+          verilator: ast_rram_disable
+          cw340: ast_rram_disable
+        }
+        width: 1
+        type: uni
+        default: ""
+        direction: in
+        conn_type: false
+        index: -1
+        netname: ast_rram_disable
+      }
       {
         package: prim_mubi_pkg
         struct: mubi4
